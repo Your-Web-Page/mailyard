@@ -1,0 +1,97 @@
+import type { CollectionConfig } from 'payload'
+
+import { adminOnly } from '@/lib/access'
+
+export const Emails: CollectionConfig = {
+  slug: 'emails',
+  admin: {
+    useAsTitle: 'subject',
+    defaultColumns: ['subject', 'from', 'to', 'status', 'createdAt'],
+    group: 'Sending',
+  },
+  fields: [
+    {
+      name: 'resendId',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    { name: 'from', type: 'text', required: true },
+    { name: 'fromAddress', type: 'text', index: true, admin: { hidden: true } },
+    { name: 'to', type: 'text', hasMany: true, required: true },
+    { name: 'cc', type: 'text', hasMany: true },
+    { name: 'bcc', type: 'text', hasMany: true },
+    { name: 'reply_to', type: 'text', hasMany: true },
+    { name: 'subject', type: 'text' },
+    // Payload caps text fields at 40k characters unless a limit is given.
+    { name: 'html', type: 'textarea', maxLength: 5_000_000, admin: { rows: 12 } },
+    { name: 'text', type: 'textarea', maxLength: 5_000_000, admin: { rows: 6 } },
+    { name: 'headers', type: 'json' },
+    { name: 'tags', type: 'json' },
+    {
+      name: 'attachments',
+      type: 'array',
+      fields: [
+        { name: 'filename', type: 'text', required: true },
+        { name: 'content_type', type: 'text' },
+        {
+          name: 'content',
+          type: 'text',
+          maxLength: 14_000_000,
+          access: { read: () => false },
+          admin: { description: 'Base64 payload, never exposed by the API.' },
+        },
+        { name: 'size', type: 'number' },
+      ],
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'queued',
+      index: true,
+      options: [
+        { label: 'Scheduled', value: 'scheduled' },
+        { label: 'Queued', value: 'queued' },
+        { label: 'Sending', value: 'sending' },
+        { label: 'Sent', value: 'sent' },
+        { label: 'Delivered', value: 'delivered' },
+        { label: 'Delivery delayed', value: 'delivery_delayed' },
+        { label: 'Bounced', value: 'bounced' },
+        { label: 'Complained', value: 'complained' },
+        { label: 'Failed', value: 'failed' },
+        { label: 'Canceled', value: 'canceled' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'lastEvent',
+      type: 'text',
+      admin: { position: 'sidebar' },
+    },
+    { name: 'scheduledAt', type: 'date', index: true },
+    { name: 'messageId', type: 'text' },
+    { name: 'relayHost', type: 'text', admin: { position: 'sidebar' } },
+    { name: 'error', type: 'text' },
+    { name: 'domain', type: 'relationship', relationTo: 'domains' },
+    { name: 'broadcast', type: 'relationship', relationTo: 'broadcasts' },
+    { name: 'idempotencyKey', type: 'text', index: true },
+    { name: 'apiKeyName', type: 'text', admin: { position: 'sidebar' } },
+    {
+      name: 'request',
+      type: 'json',
+      admin: { description: 'Raw API payload, for debugging.' },
+    },
+  ],
+  timestamps: true,
+  access: {
+    read: adminOnly,
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
+  },
+  versions: false,
+  authorship: false,
+}

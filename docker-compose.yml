@@ -1,0 +1,66 @@
+name: mailyard
+
+# Usage:
+#   cp .env.production.example .env.production
+#   docker compose --env-file .env.production up -d --build
+#
+# `--env-file` supplies the values below (MONGO_PASSWORD, APP_URL, …) and the
+# same file is mounted as the app's environment via `env_file`.
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    init: true
+    command: ['mongod', '--bind_ip_all', '--wiredTigerCacheSizeGB', '${MONGO_CACHE_GB:-1}']
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-mailyard}
+      MONGO_INITDB_ROOT_PASSWORD: '${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env.production and start with docker compose --env-file .env.production up -d}'
+    volumes:
+      - mongo-data:/data/db
+    # No `ports`: MongoDB is reachable only from the compose network.
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand({ ping: 1 }).ok']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+
+  app:
+    image: ${MAILYARD_IMAGE:-mailyard:local}
+    build:
+      context: .
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - ${APP_ENV_FILE:-.env.production}
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+      # Built from the same credentials as the mongo service.
+      DATABASE_URI: 'mongodb://${MONGO_USER:-mailyard}:${MONGO_PASSWORD}@mongo:27017/mailyard?authSource=admin'
+    # Loopback only: terminate TLS and proxy from the host (Caddy, nginx, …).
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+
+volumes:
+  mongo-data:

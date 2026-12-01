@@ -1,0 +1,17 @@
+node_modules
+.next
+.next-build
+.tmp
+.git
+.gitignore
+.env
+.env.*
+npm-debug.log*
+*.log
+tsconfig.tsbuildinfo
+README.md
+scripts
+.freebuff
+.github
+docs
+*.md

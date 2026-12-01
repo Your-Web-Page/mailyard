@@ -1,0 +1,50 @@
+{
+  "name": "mailyard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A Resend-compatible email API and dashboard, backed by Payload CMS + MongoDB and relaying through SMTP.",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "payload build",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "payload": "payload",
+    "generate:types": "payload generate:types",
+    "generate:importmap": "payload generate:importmap",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run build",
+    "smtp:dev": "node scripts/dev-smtp.js",
+    "self-host": "node scripts/self-host.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "docker:build": "docker build -t mailyard:local .",
+    "docker:up": "docker compose --env-file .env.production up -d --build",
+    "docker:logs": "docker compose --env-file .env.production logs -f app"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "@mui/material-nextjs": "^9.6.0",
+    "@payloadcms/db-mongodb": "4.0.0-beta.12",
+    "@payloadcms/email-nodemailer": "4.0.0-beta.12",
+    "@payloadcms/next": "4.0.0-beta.12",
+    "@payloadcms/richtext-lexical": "4.0.0-beta.12",
+    "@payloadcms/ui": "4.0.0-beta.12",
+    "next": "16.4.6",
+    "nodemailer": "^10.6.2",
+    "payload": "4.0.0-beta.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/nodemailer": "^7.0.4",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=24.22.3"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules
+.next
+.next-build
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+!.env.production.example
+.DS_Store
+*.log
+.tmp
+payload-types.ts
+!src/payload-types.ts
+tsconfig.tsbuildinfo
+npm-install.log
