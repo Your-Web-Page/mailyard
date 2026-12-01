@@ -86,8 +86,8 @@ npm run self-host
 ```
 
 That script asks for the public URL and SMTP relay (including username/password and implicit TLS), generates `PAYLOAD_SECRET`, the MongoDB
-password and a first admin password, writes `.env.production` with restrictive permissions where
-the OS supports them (`0600`; use file ACLs on Windows), builds and starts the stack, then waits
+password and a first admin password, writes `.env.production` with `0600` on Unix and an owner-only
+Windows ACL, builds and starts the stack, then waits
 for `/api/health`. The generated admin password is printed once — save it. It will not overwrite an
 existing `.env.production`; pass `-- --force` to replace one deliberately.
 

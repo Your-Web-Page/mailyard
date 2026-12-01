@@ -42,7 +42,7 @@ The script asks for:
 - optionally, an existing `.env.production` replacement.
 
 It generates the Payload secret, the MongoDB password and a first admin password, writes
-`.env.production` with mode `0600` where supported, then runs Docker Compose and waits for
+`.env.production` with mode `0600` on Unix and an owner-only Windows ACL, then runs Docker Compose and waits for
 `/api/health`. The generated admin password is printed once; save it in your password manager.
 
 Useful variants:

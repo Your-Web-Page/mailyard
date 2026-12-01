@@ -8,12 +8,19 @@ import { newId, hashToken, previewToken } from './crypto'
  * no sample domains, contacts, messages, audiences or broadcasts.
  */
 export async function seed(payload: Payload) {
+  // Keep the phases independent: a bad SMTP value must not prevent the admin
+  // account from being created (or recovered), and an admin failure must not
+  // prevent the optional pinned key from being seeded.
+  await runSeedPhase(payload, 'settings', () => seedSettings(payload))
+  await runSeedPhase(payload, 'admin', () => seedAdmin(payload))
+  await runSeedPhase(payload, 'api key', () => seedApiKey(payload))
+}
+
+async function runSeedPhase(payload: Payload, name: string, run: () => Promise<void>) {
   try {
-    await seedSettings(payload)
-    await seedAdmin(payload)
-    await seedApiKey(payload)
+    await run()
   } catch (error) {
-    payload.logger.error({ err: error }, 'First-run seed failed')
+    payload.logger.error({ err: error }, `First-run seed phase failed: ${name}`)
   }
 }
 

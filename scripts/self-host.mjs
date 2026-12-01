@@ -6,7 +6,8 @@
  *
  * It generates the production secrets, asks only for the values that cannot be
  * guessed (public URL, admin email, relay), writes .env.production with 0600
- * permissions and starts the Docker Compose stack. No existing env file is
+ * permissions (or an owner-only Windows ACL) and starts the Docker Compose
+ * stack. No existing env file is
  * overwritten unless --force is passed.
  */
 import { randomBytes } from 'node:crypto'
@@ -27,6 +28,21 @@ const noUp = process.argv.includes('--no-up') || process.env.SELF_HOST_NO_UP ===
 
 function secret(bytes) {
   return randomBytes(bytes).toString('hex')
+}
+
+/** Windows ignores POSIX modes; use an explicit owner-only ACL instead. */
+function restrictWindowsAcl(filePath) {
+  if (process.platform !== 'win32') return true
+  const user = process.env.USERDOMAIN
+    ? `${process.env.USERDOMAIN}\\${process.env.USERNAME}`
+    : process.env.USERNAME
+  if (!user) return false
+  const result = spawnSync(
+    'icacls',
+    [filePath, '/inheritance:r', '/grant:r', `${user}:(R,W)`],
+    { stdio: 'ignore', windowsHide: true },
+  )
+  return !result.error && result.status === 0
 }
 
 function encodeEnv(value) {
@@ -153,6 +169,9 @@ async function main() {
 
   await writeFile(envPath, env, { encoding: 'utf8', mode: 0o600 })
   await chmod(envPath, 0o600).catch(() => undefined)
+  if (!restrictWindowsAcl(envPath)) {
+    console.warn('\nCould not restrict the Windows ACL on the env file. Apply owner-only permissions manually.\n')
+  }
 
   console.log(`\nWrote ${path.relative(root, envPath)}.`)
   console.log(`First admin: ${adminEmail}`)
