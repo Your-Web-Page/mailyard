@@ -44,6 +44,9 @@ jobs:
       SMTP_SECURE: 'false'
       SMTP_FROM_EMAIL: hello@ci.test
       SMTP_FROM_NAME: CI
+      # The smoke suite uses loopback HTTP for its webhook receiver and remote
+      # attachment fixture. This is a test-only opt-in; production leaves it off.
+      MAILYARD_ALLOW_PRIVATE_OUTBOUND: 'true'
       MAILYARD_SCHEDULER_INTERVAL_MS: '5000'
     steps:
       - name: Checkout
