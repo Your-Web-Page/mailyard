@@ -11,6 +11,13 @@ import { createHmac } from 'node:crypto'
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000'
 const KEY = process.env.SEED_API_KEY || ''
+// These are overridable because the app may run in a container while the smoke
+// process and its receiver run on the host. Defaults match a host-run app.
+const SMTP_HOST = process.env.SMOKE_SMTP_HOST || '127.0.0.1'
+const SMTP_PORT = Number(process.env.SMOKE_SMTP_PORT || 1025)
+const WEBHOOK_PUBLIC_HOST = process.env.SMOKE_WEBHOOK_PUBLIC_HOST || '127.0.0.1'
+const WEBHOOK_BIND = process.env.SMOKE_WEBHOOK_BIND || '127.0.0.1'
+const ATTACHMENT_PUBLIC_URL = process.env.SMOKE_ATTACHMENT_PUBLIC_URL || `${BASE}/docs`
 
 if (!KEY) {
   console.error('SEED_API_KEY is required (the pinned first API key configured on the app; see docs/development.md).')
@@ -262,7 +269,7 @@ async function main() {
 
   console.log('\n— domains')
   let created = await api('POST', '/domains', {
-    body: { name: DOMAIN, smtp: { host: '127.0.0.1', port: 1025, secure: false } },
+    body: { name: DOMAIN, smtp: { host: SMTP_HOST, port: SMTP_PORT, secure: false } },
   })
   if (created.status === 409) {
     // Re-running the suite reuses the domain created by an earlier pass.
@@ -362,12 +369,17 @@ async function main() {
     JSON.stringify(attachmentMeta.json),
   )
 
-  const download = await fetch(downloadUrl)
-  const downloaded = await download.text()
-  check('signed download returns the bytes', download.status === 200 && downloaded === 'hello world', `${download.status} ${downloaded.slice(0, 20)}`)
+  if (typeof downloadUrl === 'string') {
+    const download = await fetch(downloadUrl)
+    const downloaded = await download.text()
+    check('signed download returns the bytes', download.status === 200 && downloaded === 'hello world', `${download.status} ${downloaded.slice(0, 20)}`)
 
-  const tampered = await fetch(String(downloadUrl).replace(/signature=./, 'signature=0'))
-  check('tampered download signature rejected', tampered.status === 403, String(tampered.status))
+    const tampered = await fetch(downloadUrl.replace(/signature=./, 'signature=0'))
+    check('tampered download signature rejected', tampered.status === 403, String(tampered.status))
+  } else {
+    check('signed download returns the bytes', false, 'no signed download URL')
+    check('tampered download signature rejected', false, 'no signed download URL')
+  }
 
   const pathAttachment = await api('POST', '/emails', {
     body: {
@@ -375,7 +387,7 @@ async function main() {
       to: 'path@example.com',
       subject: 'Path attachment',
       html: '<p>remote</p>',
-      attachments: [{ filename: 'page.html', path: `${BASE}/docs` }],
+      attachments: [{ filename: 'page.html', path: ATTACHMENT_PUBLIC_URL }],
     },
   })
   check('attachments accept a remote path', pathAttachment.status === 200, JSON.stringify(pathAttachment.json))
@@ -466,7 +478,7 @@ async function main() {
   // sees this run's deliveries.
   const staleHooks = await api('GET', '/webhooks?limit=100')
   for (const stale of staleHooks.json?.data ?? []) {
-    if (String(stale.endpoint).includes('127.0.0.1:4321')) {
+    if (String(stale.endpoint).includes(`${WEBHOOK_PUBLIC_HOST}:4321`)) {
       await api('DELETE', `/webhooks/${stale.id}`)
     }
   }
@@ -483,10 +495,10 @@ async function main() {
       response.end('ok')
     })
   })
-  await new Promise((resolve) => server.listen(4321, '127.0.0.1', resolve))
+  await new Promise((resolve) => server.listen(4321, WEBHOOK_BIND, resolve))
 
   const hook = await api('POST', '/webhooks', {
-    body: { endpoint: 'http://127.0.0.1:4321/hook', events: ['email.sent'] },
+    body: { endpoint: `http://${WEBHOOK_PUBLIC_HOST}:4321/hook`, events: ['email.sent'] },
   })
   check('webhook created with whsec_ secret', hook.status === 201 && String(hook.json?.signing_secret).startsWith('whsec_'), JSON.stringify(hook.json))
 
@@ -523,7 +535,7 @@ async function main() {
 
   console.log('\n— relay failure')
   let deadDomain = await api('POST', '/domains', {
-    body: { name: 'fail.test', smtp: { host: '127.0.0.1', port: 9, secure: false, username: '', password: '' } },
+    body: { name: 'fail.test', smtp: { host: SMTP_HOST, port: 9, secure: false, username: '', password: '' } },
   })
   if (deadDomain.status === 409) {
     const allDomains = await api('GET', '/domains?limit=100')
