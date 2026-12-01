@@ -352,10 +352,15 @@ npm run docker:up      # compose up with .env.production
 `npm run smoke` needs the server running and an API key:
 
 ```bash
-BASE_URL=http://localhost:3000 SEED_API_KEY=re_local_smoke_key_0123456789abcdef npm run smoke
+BASE_URL=http://localhost:3000 \
+SEED_API_KEY=re_local_smoke_key_0123456789abcdef \
+SEED_ADMIN_EMAIL=ci@example.com \
+SEED_ADMIN_PASSWORD=ci-password-not-for-production \
+npm run smoke
 ```
 
-It exercises sends, batch, retrieval, error shapes, domains, keys, audiences, contacts, broadcasts,
+The admin variables enable the admin-boundary checks; without them the suite still runs but reports
+fewer assertions. It exercises sends, batch, retrieval, error shapes, domains, keys, audiences, contacts, broadcasts,
 webhooks (including signature verification against a local receiver), attachments (base64, remote
 path, signed download), rate limiting and the scheduler.
 

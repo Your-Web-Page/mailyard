@@ -53,6 +53,33 @@ async function seedAdmin(payload: Payload) {
   const password = process.env.SEED_ADMIN_PASSWORD
   if (!email || !password) return
 
+  // A member may already own the configured email (for example, a migrated
+  // workspace with no admin). Promote that account instead of failing on the
+  // unique email index and leaving the deployment unusable.
+  const existing = await payload.find({
+    collection: 'users',
+    where: { email: { equals: email } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const existingUser = existing.docs[0]
+  if (existingUser) {
+    await payload.update({
+      collection: 'users',
+      id: existingUser.id,
+      data: {
+        password,
+        name: process.env.SEED_ADMIN_NAME || existingUser.name || 'Workspace admin',
+        role: 'admin',
+      },
+      overrideAccess: true,
+    })
+
+    console.log(`\n  [mailyard] existing account promoted to admin → ${email}\n`)
+    return
+  }
+
   await payload.create({
     collection: 'users',
     data: {

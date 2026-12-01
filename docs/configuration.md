@@ -30,7 +30,7 @@ restart idempotence, but treat the password as a secret because it is the initia
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `SEED_ADMIN_EMAIL` | Yes for a usable fresh install | Email for the first admin. It is used only when no admin account exists; without it, no admin is created and there is no way to sign in. |
+| `SEED_ADMIN_EMAIL` | Yes for a usable fresh install | Email for the first admin. It is used only when no admin account exists; if that email belongs to a member, the seed promotes it to admin. Without it, no admin is created and there is no way to sign in. |
 | `SEED_ADMIN_PASSWORD` | Yes for a usable fresh install | Initial admin password. Min length is enforced by Payload. Change it after login. |
 | `SEED_ADMIN_NAME` | No | Display name for the first admin. |
 | `SEED_API_KEY` | No | If set, creates this exact token as the first full-access API key, stored as a SHA-256 hash. If empty, no key is created automatically; create one in the admin. The token is never printed. |
@@ -110,7 +110,7 @@ can be restricted to one domain and is rejected for management resources.
 | --- | --- | --- |
 | `PAYLOAD_SECRET` | `.env.production` / secret manager | Generates new sessions and download signatures. All users are signed out and previously issued attachment links stop working. Restart the app. Keep the old value if you need to validate old links during a transition. |
 | `MONGO_PASSWORD` | `.env.production`, MongoDB auth | Change the Mongo user password and `DATABASE_URI` together, then restart. Back up first. |
-| `SEED_ADMIN_PASSWORD` | `.env.production` | Only creates an admin when no admin account exists (including a collection with only members). Change the live admin password in the admin UI; keeping the old seed value is not a login bypass. |
+| `SEED_ADMIN_PASSWORD` | `.env.production` | Only creates or promotes an admin when no admin account exists (including a collection with only members); the seed password is applied to the promoted account. Change the live admin password in the admin UI; keeping the old seed value is not a login bypass. |
 | `SEED_API_KEY` | `.env.production` | Only creates a key while the `api-keys` collection is empty. To rotate a live key, delete it in the admin and create a new one. |
 | SMTP password | Settings global / domain override | Update **Configuration → SMTP & sending** or the domain relay, then re-verify the domain. |
 | Webhook signing secret | Webhook record | Delete/recreate the endpoint or use the displayed one-time secret; update the receiver. |

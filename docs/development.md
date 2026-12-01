@@ -93,10 +93,13 @@ In another terminal:
 BASE_URL=http://127.0.0.1:3001 \
 APP_URL=http://127.0.0.1:3001 \
 SEED_API_KEY=re_local_smoke_key_0123456789abcdef \
+SEED_ADMIN_EMAIL=ci@example.com \
+SEED_ADMIN_PASSWORD=ci-password-not-for-production \
 npm run smoke
 ```
 
-`scripts/smoke.mjs` has 75 assertions covering:
+The admin variables enable the 17 admin-boundary assertions. Without them the suite skips that
+block and reports fewer than 75 checks. `scripts/smoke.mjs` has 75 assertions covering:
 
 - health and error shapes;
 - sending, batch, retrieval, idempotency and attachment metadata;
@@ -111,6 +114,13 @@ npm run smoke
 It starts its own local webhook receiver and uses the API key in `SEED_API_KEY`. If a check fails it
 prints the request/response and exits non-zero. Clean up the test database (or use a unique database
 name) after the run; do not reuse a database you care about.
+
+When the app runs in the Compose stack and the smoke process runs on the host, override the targets
+the container cannot see: `SMOKE_SMTP_HOST=host.docker.internal`,
+`SMOKE_ATTACHMENT_PUBLIC_URL=http://127.0.0.1:3000/docs`,
+`SMOKE_WEBHOOK_PUBLIC_HOST=<host-gateway-ip>` and `SMOKE_WEBHOOK_BIND=0.0.0.0`. The webhook host
+must be an address the app can reach (Docker Desktop usually uses `192.168.65.254`). The defaults
+remain `127.0.0.1`, which is correct when the app runs on the host or on the CI runner.
 
 CI runs the same three stages: `npm ci`, `npm run typecheck`, `npm run build`, then starts MongoDB,
 the SMTP sink and the app, and runs `npm run smoke`. The workflow is
