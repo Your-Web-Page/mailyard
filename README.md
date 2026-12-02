@@ -76,6 +76,14 @@ The app is one Node process plus MongoDB and your SMTP relay. `Dockerfile` and `
 non-root container, an authenticated MongoDB that is not published to the host, health checks,
 restart policies and stdout logging.
 
+Two Compose files ship with the repository:
+
+- `docker-compose.yml` — a single host with a reverse proxy you run (Caddy, nginx), MongoDB and the app.
+- `docker-compose.dokploy.yml` — a Dokploy stack: the published image plus its own MongoDB, no host
+  ports, with Dokploy's Traefik handling TLS. Fill `.env.dokploy.example` into the service's
+  environment and point a Dokploy domain at container port `3000`. Steps are in
+  [Deployment](docs/deployment.md#option-c-dokploy).
+
 ### One command
 
 Prerequisites: Docker Engine/Desktop with Compose v2, and Node 24.22.3+ for the bootstrap command

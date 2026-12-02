@@ -121,6 +121,50 @@ docker image inspect mailyard:local --format '{{.Config.User}} {{.Config.Healthc
 The image runs as the unprivileged `nextjs` user, includes a `HEALTHCHECK` against
 `/api/health`, and uses `node:24.22.3-bookworm-slim`.
 
+## Option C — Dokploy
+
+`docker-compose.dokploy.yml` is a self-contained stack for a
+[Dokploy](https://dokploy.com) server: it runs the published image **and its own MongoDB**, and it
+publishes no host ports, because Dokploy's Traefik reaches the app over the project network.
+
+1. In Dokploy, create (or open) the project for Mailyard, then add a **Compose** service.
+2. Point it at this repository: provider **GitHub**, repository **`Your-Web-Page/mailyard`**,
+   branch **`main`**, compose path **`./docker-compose.dokploy.yml`**.
+3. Open the service's **Environment** tab and paste the keys from `.env.dokploy.example`, filling in
+   `APP_URL`, `PAYLOAD_SECRET`, `MONGO_PASSWORD`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` and the
+   `SMTP_*` relay values. Compose refuses to start while `APP_URL`, `PAYLOAD_SECRET` or
+   `MONGO_PASSWORD` are empty.
+4. Add a **domain** to the `app` service with container port **`3000`** (for example
+   `https://mail.example.com`). Dokploy issues the TLS certificate; Traefik forwards the original
+   host, so the domain must match `APP_URL` exactly.
+5. Deploy. The stack waits for MongoDB to pass its healthcheck, then starts the app, which exposes
+   the same `HEALTHCHECK` as the image. Dokploy reports the service unhealthy until
+   `/api/health` returns 200.
+6. Back up the `mongo-data` volume (Dokploy → Volumes) with `mongodump`, as shown under
+   [Data, backups and restore](#data-backups-and-restore).
+
+`MAILYARD_IMAGE` selects the image: pin a release tag in production. The workflow publishes
+`ghcr.io/your-web-page/mailyard` only when the organization allows workflow write permissions; if
+the app service cannot pull, log in to GHCR on the server (`docker login ghcr.io`) with a token
+that has `read:packages`, or build the image from the repository instead (`docker-compose.yml`).
+
+To run the same stack locally for a check:
+
+```bash
+APP_URL=http://localhost:3000 MAILYARD_IMAGE=mailyard:local \
+  PAYLOAD_SECRET=$(openssl rand -hex 32) MONGO_PASSWORD=localonly123 \
+  docker compose -p mailyard-dokploy -f docker-compose.dokploy.yml up -d
+docker compose -p mailyard-dokploy -f docker-compose.dokploy.yml ps   # both services healthy
+```
+
+The `app` service has no published port in this file, so check it from another container on the
+same project network:
+
+```bash
+docker run --rm --network mailyard-dokploy_default curlimages/curl:latest \
+  -s -o /dev/null -w '%{http_code}\n' http://app:3000/api/health
+```
+
 ## TLS and reverse proxy
 
 Terminate TLS on the host. Keep the upstream on loopback and preserve the original `Host` header so
