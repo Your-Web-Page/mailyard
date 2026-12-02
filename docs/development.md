@@ -84,6 +84,7 @@ SEED_ADMIN_EMAIL=ci@example.com SEED_ADMIN_PASSWORD=ci-password-not-for-producti
 SEED_API_KEY=re_local_smoke_key_0123456789abcdef \
 SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_SECURE=false \
 SMTP_FROM_EMAIL=hello@ci.test \
+MAILYARD_ALLOW_PRIVATE_OUTBOUND=true \
 npx next start -H 0.0.0.0 -p 3001
 ```
 
@@ -99,7 +100,9 @@ npm run smoke
 ```
 
 The admin variables enable the 17 admin-boundary assertions. Without them the suite skips that
-block and reports fewer than 75 checks. `scripts/smoke.mjs` has 75 assertions covering:
+block and reports fewer than 75 checks. The app needs `MAILYARD_ALLOW_PRIVATE_OUTBOUND=true` for
+the smoke suite's loopback HTTP webhook receiver and remote-attachment fixture; leave it off in
+real production. `scripts/smoke.mjs` has 75 assertions covering:
 
 - health and error shapes;
 - sending, batch, retrieval, idempotency and attachment metadata;

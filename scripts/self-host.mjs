@@ -39,7 +39,7 @@ function restrictWindowsAcl(filePath) {
   if (!user) return false
   const result = spawnSync(
     'icacls',
-    [filePath, '/inheritance:r', '/grant:r', `${user}:(R,W)`],
+    [filePath, '/inheritance:r', '/grant:r', `${user}:(F)`],
     { stdio: 'ignore', windowsHide: true },
   )
   return !result.error && result.status === 0

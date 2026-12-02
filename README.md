@@ -359,6 +359,10 @@ SEED_ADMIN_PASSWORD=ci-password-not-for-production \
 npm run smoke
 ```
 
+When the app runs in production mode, start it with `MAILYARD_ALLOW_PRIVATE_OUTBOUND=true` so the
+suite's loopback webhook receiver and remote-attachment fixture are permitted. Leave that flag off
+for real deployments; CI enables it only for the smoke job.
+
 The admin variables enable the admin-boundary checks; without them the suite still runs but reports
 fewer assertions. It exercises sends, batch, retrieval, error shapes, domains, keys, audiences, contacts, broadcasts,
 webhooks (including signature verification against a local receiver), attachments (base64, remote
