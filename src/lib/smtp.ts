@@ -110,8 +110,8 @@ export async function resolveDomainSmtpServer(payload: Payload, domain?: Record<
 
 /**
  * Resolution order: the domain's server → the default server added in the admin
- * panel → legacy per-domain relay → the workspace relay in Settings → environment
- * variables. No DNS or MX lookups happen anywhere in the send path.
+ * panel → legacy per-domain relay → environment variables. No DNS or MX lookups
+ * happen anywhere in the send path.
  */
 export async function resolveSmtp(payload: Payload, domain?: Record<string, any> | null): Promise<SmtpConfig> {
   // A domain's own legacy relay stays ahead of the default server so that adding
@@ -123,10 +123,6 @@ export async function resolveSmtp(payload: Payload, domain?: Record<string, any>
 
   const server = await resolveDomainSmtpServer(payload, domain)
   if (server) return smtpConfigFromFields(server, 'server') as SmtpConfig
-
-  const settings = await payload.findGlobal({ slug: 'settings', depth: 0, overrideAccess: true })
-  const workspace = smtpConfigFromFields(settings?.smtp, 'settings')
-  if (workspace) return workspace
 
   const env = envSmtp()
   if (env) return env
@@ -165,19 +161,18 @@ export async function workspaceSettings(payload: Payload) {
   const server = await defaultSmtpServer(payload).catch(() => null)
   const relay = server ? smtpConfigFromFields(server, 'server') : null
 
-  const smtpHost = relay?.host || settings?.smtp?.host || env?.host || ''
+  const smtpHost = relay?.host || env?.host || ''
   return {
     smtpHost,
-    smtpPort: Number(relay?.port || settings?.smtp?.port || env?.port || 587),
-    smtpSecure: Boolean(relay?.secure ?? settings?.smtp?.secure ?? env?.secure ?? false),
-    smtpUsername: relay?.username || settings?.smtp?.username || env?.username || '',
-    smtpPassword: relay?.password || settings?.smtp?.password || env?.password || '',
+    smtpPort: Number(relay?.port || env?.port || 587),
+    smtpSecure: Boolean(relay?.secure ?? env?.secure ?? false),
+    smtpUsername: relay?.username || env?.username || '',
+    smtpPassword: relay?.password || env?.password || '',
     /** The server that admin mail goes out through, if one was added in the panel. */
     smtpServer: server,
     smtpServerName: server?.name ? String(server.name) : '',
-    fromEmail:
-      relay?.fromEmail || settings?.smtp?.fromEmail || env?.fromEmail || server?.username || '',
-    fromName: relay?.fromName || settings?.smtp?.fromName || env?.fromName || server?.name || '',
+    fromEmail: relay?.fromEmail || env?.fromEmail || server?.username || '',
+    fromName: relay?.fromName || env?.fromName || server?.name || '',
     relaxDomainCheck:
       typeof settings?.relaxDomainCheck === 'boolean' ? settings.relaxDomainCheck : process.env.RESEND_RELAX_DOMAINS === 'true',
     rateLimitPerSecond: Number(

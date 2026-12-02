@@ -10,7 +10,7 @@ export class SendError extends Error {
 export class SmtpNotConfiguredError extends Error {
   constructor() {
     super(
-      'No SMTP relay is configured. Add one in Dashboard → Settings, or set SMTP_HOST in the environment.',
+      'No SMTP server is configured. Add one under Configuration → Smtp servers, or set SMTP_HOST in the environment.',
     )
     this.name = 'SmtpNotConfiguredError'
   }

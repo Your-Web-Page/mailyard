@@ -94,7 +94,7 @@ const ENV_VARS: [string, string][] = [
   ['PAYLOAD_SECRET', 'Required in production. openssl rand -hex 32'],
   ['APP_URL', 'Public origin read at runtime, e.g. https://mail.example.com'],
   ['APP_NAME', 'Workspace name shown in the admin panel'],
-  ['SMTP_HOST / SMTP_PORT', 'Fallback relay when no workspace or domain relay is set'],
+  ['SMTP_HOST / SMTP_PORT', 'Fallback relay when no server is added in the admin panel and the domain has none'],
   ['SMTP_USER / SMTP_PASS', 'Relay credentials, if the relay requires auth'],
   ['SMTP_FROM_EMAIL / SMTP_FROM_NAME', 'Default sender for Payload admin mail'],
   ['SMTP_SECURE', 'true for implicit TLS, normally on port 465'],

@@ -1001,21 +1001,6 @@ export interface Operation {
 export interface Setting {
   id: string;
   /**
-   * Used only when no SMTP server has been added under Configuration → Smtp servers. Add relays there instead: they can be edited, tested and picked per domain without a redeploy.
-   */
-  smtp?: {
-    host?: string | null;
-    port?: number | null;
-    secure?: boolean | null;
-    username?: string | null;
-    /**
-     * Never returned by the API.
-     */
-    password?: string | null;
-    fromEmail?: string | null;
-    fromName?: string | null;
-  };
-  /**
    * When off, the `from` domain must exist under Domains and be verified — exactly like Resend.
    */
   relaxDomainCheck?: boolean | null;
@@ -1038,17 +1023,6 @@ export interface OperationsSelect<T extends boolean = true> {
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
-  smtp?:
-    | T
-    | {
-        host?: T;
-        port?: T;
-        secure?: T;
-        username?: T;
-        password?: T;
-        fromEmail?: T;
-        fromName?: T;
-      };
   relaxDomainCheck?: T;
   rateLimitPerSecond?: T;
   webhookRetries?: T;

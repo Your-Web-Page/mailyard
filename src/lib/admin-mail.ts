@@ -32,11 +32,7 @@ export function dynamicAdminEmailAdapter(): EmailAdapter {
 
   const resolve = async (payload: Payload): Promise<SmtpConfig | null> => {
     try {
-      const fromServer = smtpConfigFromFields(await defaultSmtpServer(payload), 'server')
-      if (fromServer) return fromServer
-
-      const settings = await payload.findGlobal({ slug: 'settings', depth: 0, overrideAccess: true })
-      return smtpConfigFromFields(settings?.smtp, 'settings') ?? envSmtp()
+      return smtpConfigFromFields(await defaultSmtpServer(payload), 'server') ?? envSmtp()
     } catch (error) {
       payload.logger.error({ err: error }, 'Could not resolve the admin mail relay')
       return envSmtp()

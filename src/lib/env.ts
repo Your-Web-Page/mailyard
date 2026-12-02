@@ -95,7 +95,7 @@ export function inspectEnv(env: NodeJS.ProcessEnv = process.env): EnvProblem[] {
 
   if (!env.SMTP_HOST?.trim()) {
     warn(
-      'SMTP_HOST is not set. Sending only works if a relay is configured in Dashboard → SMTP & settings or per domain.',
+      'SMTP_HOST is not set. Sending only works if a server is added under Configuration → Smtp servers (or per domain).',
     )
   }
 

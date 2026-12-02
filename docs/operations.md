@@ -58,7 +58,7 @@ Mailyard is SMTP-native. "Verify" opens a real SMTP connection to the relay with
 `transporter.verify()`. It does not wait for DNS propagation and it does not publish records for you.
 
 1. **Sending → Domains → Create**. Enter the domain (`example.com`).
-2. Choose the workspace relay or enable a domain-specific `smtp` override.
+2. Pick the SMTP server the domain sends through, or leave it on the default.
 3. Click **Verify**. A `verified` domain means the relay accepted the connection/credentials.
 4. Configure SPF, DKIM and DMARC at your DNS provider for the relay you use. The records shown in the
    domain object are informational Resend-compatibility data, not a DNS manager.
@@ -70,7 +70,7 @@ only send from that domain.
 
 ### Changing the relay
 
-Use **Configuration → SMTP & sending** for the workspace relay, or a domain's SMTP override. After
+Use **Configuration → Smtp servers** for the relays and the domain's **SMTP server** field to choose one. After
 changing credentials, re-verify each domain and send a test. The old env values remain as fallback
 but do not overwrite the stored Settings.
 

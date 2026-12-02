@@ -88,7 +88,7 @@ export async function GET() {
       if (checks.smtp === 'missing') {
         if (status === 200) overall = 'degraded'
         warnings.push(
-          'No SMTP relay configured. Sending fails until one is set in Dashboard → SMTP & settings, a domain override, or SMTP_HOST.',
+          'No SMTP server configured. Sending fails until one is added under Configuration → Smtp servers (or SMTP_HOST is set).',
         )
       }
     } catch {

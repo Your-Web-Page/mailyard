@@ -59,10 +59,9 @@ next send — no restart, no redeploy.
 - **Passwords** are never returned by the API or pre-filled in the form. Leaving the field empty
   keeps the saved password; typing a new one replaces it.
 
-`SMTP_*` only seeds a relay on first boot and remains the last-resort fallback when no server is
-configured: the **Configuration → SMTP & sending** global, then the environment. The per-domain
-`smtp` object on a domain and the Settings relay are kept for installations that used them and are
-labelled *deprecated* in the admin panel.
+`SMTP_*` is not seeded into the database any more; it is only the last-resort fallback when a
+server is added in neither the admin panel nor the domain. The per-domain `smtp` object is kept for
+installations that used it and is labelled *deprecated* in the admin panel.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

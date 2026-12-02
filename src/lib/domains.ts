@@ -134,11 +134,7 @@ export async function verifyDomainRecord(payload: Payload, doc: Record<string, a
   }
   if (!smtp) {
     const server = await resolveDomainSmtpServer(payload, doc)
-    smtp = server ? smtpConfigFromFields(server, 'server') : null
-  }
-  if (!smtp) {
-    const settings = await payload.findGlobal({ slug: 'settings', depth: 0, overrideAccess: true })
-    smtp = smtpConfigFromFields(settings?.smtp, 'settings') ?? envSmtp()
+    smtp = (server ? smtpConfigFromFields(server, 'server') : null) ?? envSmtp()
   }
 
   if (!smtp) {
