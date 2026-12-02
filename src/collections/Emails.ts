@@ -74,6 +74,12 @@ export const Emails: CollectionConfig = {
     { name: 'scheduledAt', type: 'date', index: true },
     { name: 'messageId', type: 'text' },
     { name: 'relayHost', type: 'text', admin: { position: 'sidebar' } },
+    {
+      name: 'smtpServer',
+      type: 'relationship',
+      relationTo: 'smtp-servers',
+      admin: { position: 'sidebar', readOnly: true, description: 'Relay used for this message.' },
+    },
     { name: 'error', type: 'text' },
     { name: 'domain', type: 'relationship', relationTo: 'domains' },
     { name: 'broadcast', type: 'relationship', relationTo: 'broadcasts' },

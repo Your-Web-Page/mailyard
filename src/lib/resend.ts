@@ -79,6 +79,8 @@ export function serializeDomain(doc: Doc) {
       sending: doc.capabilities?.sending ?? 'enabled',
       receiving: doc.capabilities?.receiving ?? 'disabled',
     },
+    // Native extension: which admin-managed SMTP server this domain sends through.
+    smtp_server: doc.smtpServer?.id ?? doc.smtpServer ?? null,
     records: (doc.records ?? []).map((record: Doc) => ({
       record: record.record,
       name: record.name,

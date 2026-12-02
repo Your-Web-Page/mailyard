@@ -319,6 +319,7 @@ export function OperationsConsole() {
         <Link href="/admin/send">Send email</Link>
         <Link href="/admin/api-keys/new">Create an API key</Link>
         <Link href="/admin/webhooks/new">Register a webhook</Link>
+        <Link href="/admin/collections/smtp-servers/create">Add an SMTP server</Link>
         <Link href="/admin/collections/domains/create">Add a domain</Link>
         <Link href="/admin/collections/broadcasts/create">Create a broadcast</Link>
         <Link href="/admin/globals/settings">SMTP settings</Link>

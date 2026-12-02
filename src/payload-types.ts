@@ -60,18 +60,6 @@ export type SupportedTimezones =
   | 'Pacific/Noumea'
   | 'Pacific/Auckland'
   | 'Pacific/Fiji';
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "LexicalNodes_3DE324E4".
- */
-export type LexicalNodes_3DE324E4 =
-  | SerializedTextNode
-  | SerializedTabNode
-  | SerializedLineBreakNode
-  | SerializedParagraphNode<LexicalNodes_3DE324E4>
-  | SerializedListNode<LexicalNodes_3DE324E4>
-  | SerializedListItemNode<LexicalNodes_3DE324E4>
-  | SerializedHeadingNode<LexicalNodes_3DE324E4, 'h2' | 'h3' | 'h4'>;
 
 export interface Config {
   auth: {
@@ -80,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    'smtp-servers': SmtpServer;
     domains: Domain;
     emails: Email;
     'email-events': EmailEvent;
@@ -99,6 +88,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    'smtp-servers': SmtpServersSelect<false> | SmtpServersSelect<true>;
     domains: DomainsSelect<false> | DomainsSelect<true>;
     emails: EmailsSelect<false> | EmailsSelect<true>;
     'email-events': EmailEventsSelect<false> | EmailEventsSelect<true>;
@@ -180,6 +170,56 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Every relay this workspace can send through. Mail from a domain goes through that domain's own server when it has one, otherwise through the default server. No restart or environment change is needed to add one.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "smtp-servers".
+ */
+export interface SmtpServer {
+  id: string;
+  /**
+   * Shown next to every message this server delivers, e.g. `Mailgun EU`.
+   */
+  name: string;
+  /**
+   * Disabled servers are never chosen. Existing domains pointing at them fail to send.
+   */
+  enabled?: boolean | null;
+  /**
+   * The fallback server for domains without their own relay. Only one server is the default; saving this one clears the others.
+   */
+  default?: boolean | null;
+  /**
+   * Relay hostname, e.g. `smtp.postmarkapp.com` or `[10.0.0.5]` for an IP.
+   */
+  host: string;
+  port: number;
+  secure?: boolean | null;
+  /**
+   * Leave empty for a relay that accepts mail without authentication.
+   */
+  username?: string | null;
+  /**
+   * Never returned by the API. Leave empty to keep the saved password.
+   */
+  password?: string | null;
+  /**
+   * Used by admin mail (invites, password resets) and by the Send screen. Sending from other addresses of a verified domain needs no change here.
+   */
+  fromEmail?: string | null;
+  fromName?: string | null;
+  /**
+   * Result of the connection test run when the server is saved, and again whenever its host or port changes.
+   */
+  status?: ('unverified' | 'verified' | 'failed') | null;
+  lastCheckedAt?: string | null;
+  lastError?: string | null;
+  sentCount?: number | null;
+  lastSentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "domains".
  */
@@ -200,7 +240,11 @@ export interface Domain {
     receiving?: ('enabled' | 'disabled') | null;
   };
   /**
-   * Mail for this domain is handed to this SMTP server. No DNS records are required.
+   * Manage the list under Configuration → Smtp servers.
+   */
+  smtpServer?: (string | null) | SmtpServer;
+  /**
+   * Only used when no SMTP server above is selected and no default server exists. Prefer adding the relay once under Smtp servers and picking it above.
    */
   smtp?: {
     enabled?: boolean | null;
@@ -299,6 +343,10 @@ export interface Email {
   scheduledAt?: string | null;
   messageId?: string | null;
   relayHost?: string | null;
+  /**
+   * Relay used for this message.
+   */
+  smtpServer?: (string | null) | SmtpServer;
   error?: string | null;
   domain?: (string | null) | Domain;
   broadcast?: (string | null) | Broadcast;
@@ -518,6 +566,10 @@ export interface PayloadLockedDocument {
         value: string | User;
       } | null)
     | ({
+        relationTo: 'smtp-servers';
+        value: string | SmtpServer;
+      } | null)
+    | ({
         relationTo: 'domains';
         value: string | Domain;
       } | null)
@@ -608,8 +660,8 @@ export interface PayloadLlmInstruction {
   entitySlug: string;
   title?: string | null;
   entityType: 'collection' | 'global';
-  additionalInstructions?: LexicalRichText<LexicalNodes_3DE324E4> | null;
-  systemInstructions?: LexicalRichText<LexicalNodes_3DE324E4> | null;
+  additionalInstructions?: string | null;
+  systemInstructions?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -641,6 +693,29 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "smtp-servers_select".
+ */
+export interface SmtpServersSelect<T extends boolean = true> {
+  name?: T;
+  enabled?: T;
+  default?: T;
+  host?: T;
+  port?: T;
+  secure?: T;
+  username?: T;
+  password?: T;
+  fromEmail?: T;
+  fromName?: T;
+  status?: T;
+  lastCheckedAt?: T;
+  lastError?: T;
+  sentCount?: T;
+  lastSentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "domains_select".
  */
 export interface DomainsSelect<T extends boolean = true> {
@@ -654,6 +729,7 @@ export interface DomainsSelect<T extends boolean = true> {
         sending?: T;
         receiving?: T;
       };
+  smtpServer?: T;
   smtp?:
     | T
     | {
@@ -714,6 +790,7 @@ export interface EmailsSelect<T extends boolean = true> {
   scheduledAt?: T;
   messageId?: T;
   relayHost?: T;
+  smtpServer?: T;
   error?: T;
   domain?: T;
   broadcast?: T;
@@ -924,7 +1001,7 @@ export interface Operation {
 export interface Setting {
   id: string;
   /**
-   * Every message is handed to this SMTP server. Domains can override it individually.
+   * Used only when no SMTP server has been added under Configuration → Smtp servers. Add relays there instead: they can be edited, tested and picked per domain without a redeploy.
    */
   smtp?: {
     host?: string | null;
@@ -1008,6 +1085,7 @@ export interface CollectionQueryWidget {
     title?: string | null;
     relatedCollection:
       | 'users'
+      | 'smtp-servers'
       | 'domains'
       | 'emails'
       | 'email-events'
@@ -1042,6 +1120,7 @@ export interface ActivityWidget {
     excludedCollections?:
       | (
           | 'users'
+          | 'smtp-servers'
           | 'domains'
           | 'emails'
           | 'email-events'
@@ -1063,92 +1142,6 @@ export interface ActivityWidget {
  */
 export interface Auth {
   [k: string]: unknown;
-}
-
-/** @internal Core Lexical types — see @payloadcms/richtext-lexical. */
-export type LexicalElementFormat = 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-export type LexicalElementDirection = ('ltr' | 'rtl') | null;
-
-export interface SerializedLexicalElementBase<TChildren> {
-  children: TChildren[];
-  direction: LexicalElementDirection;
-  format: LexicalElementFormat;
-  indent: number;
-  textFormat?: number;
-  textStyle?: string;
-  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number;
-}
-
-export type LexicalTextMode = 'normal' | 'token' | 'segmented';
-
-export interface SerializedTextNode {
-  type: 'text';
-  detail: number;
-  format: number;
-  mode: LexicalTextMode;
-  style: string;
-  text: string;
-  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number;
-}
-
-export interface SerializedTabNode {
-  type: 'tab';
-  detail: number;
-  format: number;
-  mode: LexicalTextMode;
-  style: string;
-  text: string;
-  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number;
-}
-
-export interface SerializedLineBreakNode {
-  type: 'linebreak';
-  /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-  version: number;
-}
-
-export interface SerializedParagraphNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
-  type: 'paragraph';
-  textFormat: number;
-  textStyle: string;
-}
-
-export interface SerializedListNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
-  type: 'list';
-  checked?: boolean;
-  listType: 'number' | 'bullet' | 'check';
-  start: number;
-  tag: 'ul' | 'ol';
-}
-
-export interface SerializedListItemNode<TChildren> extends SerializedLexicalElementBase<TChildren> {
-  type: 'listitem';
-  checked?: boolean;
-  value: number;
-}
-
-export interface SerializedHeadingNode<
-  TChildren,
-  TTag extends 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6',
-> extends SerializedLexicalElementBase<TChildren> {
-  type: 'heading';
-  tag: TTag;
-}
-
-/** Shape of a Lexical `richText` field. */
-export interface LexicalRichText<TNode> {
-  root: {
-    children: TNode[];
-    direction: LexicalElementDirection;
-    format: LexicalElementFormat;
-    indent: number;
-    type: 'root';
-    /** @deprecated Ignored when loading. Typed as required only to match Lexical's types: rich text sent through the API, CLI or MCP may not contain it. */
-    version: number;
-  };
 }
 
 

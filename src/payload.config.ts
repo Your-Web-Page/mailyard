@@ -2,7 +2,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
-import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 
@@ -14,39 +13,24 @@ import { Contacts } from '@/collections/Contacts'
 import { Domains } from '@/collections/Domains'
 import { EmailEvents } from '@/collections/EmailEvents'
 import { Emails } from '@/collections/Emails'
+import { SmtpServers } from '@/collections/SmtpServers'
 import { Users } from '@/collections/Users'
 import { WebhookDeliveries } from '@/collections/WebhookDeliveries'
 import { Webhooks } from '@/collections/Webhooks'
 import { Operations } from '@/globals/Operations'
 import { Settings } from '@/globals/Settings'
+import { dynamicAdminEmailAdapter } from '@/lib/admin-mail'
 import { getAppUrl } from '@/lib/env'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const smtpHost = process.env.SMTP_HOST
 const payloadSecret = process.env.PAYLOAD_SECRET
 
 // A forged session token is worse than a failed boot, so production must be explicit.
 if (!payloadSecret && process.env.NODE_ENV === 'production') {
   throw new Error('PAYLOAD_SECRET is required in production. Generate one with `openssl rand -hex 32`.')
 }
-
-/** Payload's own auth mail (invites, password resets) uses the same relay. */
-const email = smtpHost
-  ? nodemailerAdapter({
-      defaultFromAddress: process.env.SMTP_FROM_EMAIL || 'no-reply@localhost',
-      defaultFromName: process.env.SMTP_FROM_NAME || 'Mailyard',
-      transportOptions: {
-        host: smtpHost,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: process.env.SMTP_USER
-          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS || '' }
-          : undefined,
-      },
-    })
-  : undefined
 
 export default buildConfig({
   admin: {
@@ -89,6 +73,7 @@ export default buildConfig({
   },
   collections: [
     Users,
+    SmtpServers,
     Domains,
     Emails,
     EmailEvents,
@@ -101,8 +86,9 @@ export default buildConfig({
     ApiLogs,
   ],
   globals: [Operations, Settings],
-  editor: lexicalEditor(),
-  ...(email ? { email } : {}),
+  // Admin mail (invites, password resets) follows the default SMTP server added
+  // in the admin panel; see src/lib/admin-mail.ts.
+  email: dynamicAdminEmailAdapter(),
   secret: payloadSecret || 'mailyard-insecure-development-secret',
   // Read at runtime so one container image works for any domain. This origin is
   // also Payload's CSRF allowlist entry for the admin and REST routes.

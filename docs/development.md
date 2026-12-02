@@ -175,6 +175,16 @@ docker compose --env-file .env.production up -d --build
 curl -fsS http://127.0.0.1:3000/api/health
 ```
 
+For Dokploy, `docker-compose.dokploy.yml` runs the published image with its own MongoDB and no host
+ports (see [Deployment](deployment.md#option-c-dokploy)). It reads its settings from Compose
+environment variables, so a local run needs the same names on the command line:
+
+```bash
+APP_URL=http://localhost:3000 MAILYARD_IMAGE=mailyard:local \
+  PAYLOAD_SECRET=$(openssl rand -hex 32) MONGO_PASSWORD=localonly123 \
+  docker compose -p mailyard-dokploy -f docker-compose.dokploy.yml up -d
+```
+
 The Dockerfile is multi-stage: dependencies and the Next build run in builder stages, and the runtime
 stage contains only production dependencies, `.next`, `public`, `src`, `next.config.*`, `tsconfig`
 and `package.json`. It runs as `nextjs`, exposes 3000, and has a healthcheck using Node's `fetch`.

@@ -82,7 +82,7 @@ Two Compose files ship with the repository:
 - `docker-compose.dokploy.yml` — a Dokploy stack: the published image plus its own MongoDB, no host
   ports, with Dokploy's Traefik handling TLS. Fill `.env.dokploy.example` into the service's
   environment and point a Dokploy domain at container port `3000`. Steps are in
-  [Deployment](docs/deployment.md#option-c-dokploy).
+  [Deployment](docs/deployment.md#option-c-dokploy). SMTP servers are added in the admin panel (**Configuration → Smtp servers**) — as many as you need, one default, and one per sending domain — so no restart or redeploy is needed ([Configuration](docs/configuration.md#smtp-servers)).
 
 ### One command
 

@@ -14,10 +14,10 @@ export const Settings: GlobalConfig = {
     {
       name: 'smtp',
       type: 'group',
-      label: 'Default SMTP relay',
+      label: 'Legacy workspace relay (deprecated)',
       admin: {
         description:
-          'Every message is handed to this SMTP server. Domains can override it individually.',
+          'Used only when no SMTP server has been added under Configuration → Smtp servers. Add relays there instead: they can be edited, tested and picked per domain without a redeploy.',
       },
       fields: [
         { name: 'host', type: 'text' },

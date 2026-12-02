@@ -6,9 +6,9 @@ retention and incident response. Deployment and TLS are covered in [Deployment](
 ## First-run checklist
 
 - [ ] Sign in at `/admin/login` with the seeded admin and change the password.
-- [ ] Open **Configuration → SMTP & sending** and save the relay. The env `SMTP_*` values are only the
-      initial seed/fallback.
-- [ ] Create the first sending domain and verify it against the relay.
+- [ ] Add your SMTP servers under **Configuration → Smtp servers**, tick *default* on the one that should
+      carry general mail, and check each shows *verified*.
+- [ ] Create the first sending domain, pick its server, and verify it against that relay.
 - [ ] Create an API key and store the token in the calling service's secret store. It cannot be read again.
 - [ ] Send one transactional message and inspect its event/status in **Sending → Emails**.
 - [ ] Create a webhook and exercise the receiver's signature verification if you depend on events.

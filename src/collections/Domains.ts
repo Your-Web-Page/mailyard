@@ -80,12 +80,40 @@ export const Domains: CollectionConfig = {
       ],
     },
     {
-      name: 'smtp',
-      type: 'group',
-      label: 'SMTP relay',
+      name: 'smtpServer',
+      type: 'relationship',
+      relationTo: 'smtp-servers',
+      label: 'SMTP server',
       admin: {
         description:
-          'Mail for this domain is handed to this SMTP server. No DNS records are required.',
+          'Manage the list under Configuration → Smtp servers.',
+        components: {
+          Field: '/components/admin/DomainSmtpServerField#DomainSmtpServerField',
+        },
+      },
+      validate: async (value: unknown, { req }: { req: { payload: any } }) => {
+        if (!value) return true
+        try {
+          const server = await req.payload.findByID({
+            collection: 'smtp-servers',
+            id: String(value),
+            depth: 0,
+            overrideAccess: true,
+          })
+          if (!server?.enabled) return 'That SMTP server is disabled.'
+          return true
+        } catch {
+          return 'Choose an SMTP server that exists.'
+        }
+      },
+    },
+    {
+      name: 'smtp',
+      type: 'group',
+      label: 'Legacy per-domain relay (deprecated)',
+      admin: {
+        description:
+          'Only used when no SMTP server above is selected and no default server exists. Prefer adding the relay once under Smtp servers and picking it above.',
       },
       fields: [
         { name: 'enabled', type: 'checkbox', defaultValue: false },

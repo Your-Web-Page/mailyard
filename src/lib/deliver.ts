@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import { SendError } from './mail-error'
 import { serializeEmail } from './resend'
-import { resolveSmtp } from './smtp'
+import { recordServerSend, resolveSmtp } from './smtp'
 import { createTransport } from './transport'
 import { emitWebhookEvent } from './webhooks'
 import { htmlToText, parseAddress } from './utils'
@@ -45,8 +45,8 @@ export async function deliverEmail(payload: Payload, email: EmailDoc): Promise<E
       },
     })
 
-    const rejected: string[] = Array.isArray(info.rejected)
-      ? info.rejected.map((item) => String(item))
+    const rejected: string[] = Array.isArray(info?.rejected)
+      ? info.rejected.map((item: unknown) => String(item))
       : []
     const bounced = rejected.length > 0
 
@@ -58,6 +58,7 @@ export async function deliverEmail(payload: Payload, email: EmailDoc): Promise<E
         lastEvent: bounced ? 'bounced' : 'sent',
         messageId: info.messageId ?? null,
         relayHost: smtp.label,
+        ...(smtp.source === 'server' && smtp.id ? { smtpServer: String(smtp.id) } : {}),
         error: bounced ? `Relay rejected: ${rejected.join(', ')}` : null,
       },
       depth: 1,
@@ -70,6 +71,7 @@ export async function deliverEmail(payload: Payload, email: EmailDoc): Promise<E
       accepted: info.accepted,
       relay: smtp.label,
     })
+    await recordServerSend(payload, smtp)
 
     const serialized = serializeEmail(updated as EmailDoc)
     await safeEmit(payload, 'email.sent', serialized)
@@ -93,6 +95,7 @@ export async function deliverEmail(payload: Payload, email: EmailDoc): Promise<E
         status: 'failed',
         lastEvent: 'failed',
         relayHost: smtp.label,
+        ...(smtp.source === 'server' && smtp.id ? { smtpServer: String(smtp.id) } : {}),
         error: message.slice(0, 900),
       },
       depth: 1,

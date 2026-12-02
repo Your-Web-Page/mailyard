@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import { ApiError } from './api/errors'
 import { newId } from './crypto'
 import { buildDnsRecords } from './dns'
-import { smtpConfigFromFields } from './smtp'
+import { envSmtp, resolveDomainSmtpServer, smtpConfigFromFields } from './smtp'
 import { verifySmtp } from './transport'
 
 const DOMAIN_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
@@ -95,22 +95,50 @@ export async function createDomainRecord(payload: Payload, input: DomainInput) {
 }
 
 /**
+ * Tests an SMTP server added in the admin panel immediately after it is saved.
+ * Admin mail stays usable even when a relay is unreachable: only real sends
+ * (audits, invites, password resets) fail, and the error is recorded on the record.
+ */
+export async function verifySmtpServerRecord(payload: Payload, doc: Record<string, any>) {
+  const config = smtpConfigFromFields(doc, 'server')
+  if (!config) return
+
+  const check = await verifySmtp(config)
+  try {
+    // `context` skips this hook, so storing the result cannot re-enter it.
+    await payload.update({
+      collection: 'smtp-servers',
+      id: doc.id,
+      data: {
+        status: check.ok ? 'verified' : 'failed',
+        lastCheckedAt: new Date().toISOString(),
+        lastError: check.ok ? null : (check.error ?? 'Connection failed').slice(0, 900),
+      },
+      overrideAccess: true,
+      context: { skipSmtpCheck: true },
+    })
+  } catch (error) {
+    payload.logger.error({ err: error }, 'Could not store the SMTP server check result')
+  }
+}
+
+/**
  * In an SMTP-native deployment, "verify" tests the relay the domain sends
  * through rather than waiting for DNS. Both paths end in the same status.
  */
 export async function verifyDomainRecord(payload: Payload, doc: Record<string, any>) {
-  const ownRelay = doc.smtp?.enabled ? smtpConfigFromFields(doc.smtp, 'domain') : null
-
-  let smtp = ownRelay
+  // Tests exactly the relay `resolveSmtp` would use for this domain.
+  let smtp: ReturnType<typeof smtpConfigFromFields> = null
+  if (!doc.smtpServer && doc.smtp?.enabled) {
+    smtp = smtpConfigFromFields(doc.smtp, 'domain')
+  }
+  if (!smtp) {
+    const server = await resolveDomainSmtpServer(payload, doc)
+    smtp = server ? smtpConfigFromFields(server, 'server') : null
+  }
   if (!smtp) {
     const settings = await payload.findGlobal({ slug: 'settings', depth: 0, overrideAccess: true })
-    smtp = smtpConfigFromFields(settings?.smtp, 'settings') ?? smtpConfigFromFields({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === 'true',
-      username: process.env.SMTP_USER,
-      password: process.env.SMTP_PASS,
-    }, 'env')
+    smtp = smtpConfigFromFields(settings?.smtp, 'settings') ?? envSmtp()
   }
 
   if (!smtp) {
@@ -119,7 +147,8 @@ export async function verifyDomainRecord(payload: Payload, doc: Record<string, a
       id: doc.id,
       data: {
         status: 'failed',
-        error: 'No SMTP relay configured. Add one in Settings or attach one to this domain.',
+        error:
+          'No SMTP server configured. Add one under Smtp servers, or pick one for this domain.',
       },
       overrideAccess: true,
     })

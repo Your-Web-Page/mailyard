@@ -10,7 +10,7 @@ order.
 | Page | Use it for |
 | --- | --- |
 | [Deployment](deployment.md) | Docker Compose, Dokploy, GHCR, TLS, first boot, health checks, backups, upgrades |
-| [Configuration](configuration.md) | Every environment variable, roles, secret storage and rotation |
+| [Configuration](configuration.md) | SMTP servers in the admin panel, every environment variable, roles, secret storage and rotation |
 | [Operations](operations.md) | Day-two work: domains, keys, sending, scheduling, webhooks, incidents |
 | [Architecture](architecture.md) | How a send is processed, data model, scaling and failure semantics |
 | [Development](development.md) | Local setup, checks, smoke tests, CI and release work |

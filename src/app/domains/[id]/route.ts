@@ -11,6 +11,22 @@ export const dynamic = 'force-dynamic'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
+type DomainPatchBody = {
+  capabilities?: { sending?: 'enabled' | 'disabled'; receiving?: 'enabled' | 'disabled' }
+  /** Native extension: the admin-managed SMTP server this domain sends through. */
+  smtp_server?: string | null
+  smtp?: {
+    host?: string
+    port?: number
+    secure?: boolean
+    username?: string
+    password?: string
+    fromEmail?: string
+    fromName?: string
+  }
+  region?: string
+}
+
 export function OPTIONS() {
   return optionsResponse()
 }
@@ -27,19 +43,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   const { id } = await context.params
   return withApi(request, {}, async ({ payload, request: req }) => {
     const doc = await findDomain(payload, id)
-    const body = await readJson<{
-      capabilities?: { sending?: 'enabled' | 'disabled'; receiving?: 'enabled' | 'disabled' }
-      smtp?: {
-        host?: string
-        port?: number
-        secure?: boolean
-        username?: string
-        password?: string
-        fromEmail?: string
-        fromName?: string
-      }
-      region?: string
-    }>(req)
+    const body = await readJson<DomainPatchBody>(req)
 
     const data: Record<string, unknown> = {}
     if (body.capabilities) {
@@ -49,6 +53,28 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       }
     }
     if (body.region) data.region = body.region
+
+    if (body.smtp_server !== undefined) {
+      if (body.smtp_server) {
+        const server = await payload
+          .findByID({
+            collection: 'smtp-servers',
+            id: String(body.smtp_server),
+            depth: 0,
+            overrideAccess: true,
+          })
+          .catch(() => null)
+        if (!server) {
+          return {
+            status: 404,
+            body: { statusCode: 404, name: 'not_found', message: 'SMTP server not found.' },
+          }
+        }
+        data.smtpServer = String(body.smtp_server)
+      } else {
+        data.smtpServer = null
+      }
+    }
 
     if (body.smtp) {
       const host = body.smtp.host ?? ''
@@ -72,7 +98,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     })
 
     const fresh = await findDomain(payload, id)
-    const result = body.smtp ? await verifyDomainRecord(payload, fresh) : fresh
+    const result =
+      body.smtp || body.smtp_server !== undefined
+        ? await verifyDomainRecord(payload, fresh)
+        : await findDomain(payload, id)
     return { status: 200, body: serializeDomain(result) }
   })
 }

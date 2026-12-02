@@ -38,12 +38,31 @@ restart idempotence, but treat the password as a secret because it is the initia
 The seed deliberately creates **no** domains, contacts, audiences, emails, broadcasts or webhooks.
 A fresh install is empty apart from the admin, relay defaults and the optional pinned key.
 
-## SMTP and relay variables
+## SMTP servers
 
-`SMTP_*` seeds the workspace Settings on first boot and remains the fallback when the database has no
-relay. After the first boot, the **Configuration → SMTP & sending** global is the source of truth;
-changing the environment does not overwrite values already stored there. A domain can override the
-relay with its own `smtp` object.
+The relays themselves live in the admin panel, not in the environment. **Configuration → Smtp
+servers** holds as many servers as you need; each one has a name, host, port, TLS mode, credentials,
+and an optional fallback from address. Adding, editing or disabling a server takes effect on the
+next send — no restart, no redeploy.
+
+- **Tested on save.** Saving a server opens an SMTP session against it and stores `verified`,
+  `failed` and the error on the record. A server whose host or port changes goes back to
+  `unverified` until the next check, which happens on the next save.
+- **One default.** Exactly one server can be the default (ticking *default* clears the others).
+  The default carries mail from domains with no server of their own, and all admin mail (invites,
+  password resets). With no server flagged, the oldest enabled server is used.
+- **Per domain.** **Sending → Domains → SMTP server** picks the server that domain sends through;
+  empty means “use the default”. `PATCH /domains/{id}` accepts the same choice as `smtp_server`
+  (a server id, or `null` to fall back) and re-checks the domain against it.
+- **Visible.** Every message records the relay it used (the `relayHost` column and the linked
+  server), and each server counts the messages it delivered.
+- **Passwords** are never returned by the API or pre-filled in the form. Leaving the field empty
+  keeps the saved password; typing a new one replaces it.
+
+`SMTP_*` only seeds a relay on first boot and remains the last-resort fallback when no server is
+configured: the **Configuration → SMTP & sending** global, then the environment. The per-domain
+`smtp` object on a domain and the Settings relay are kept for installations that used them and are
+labelled *deprecated* in the admin panel.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

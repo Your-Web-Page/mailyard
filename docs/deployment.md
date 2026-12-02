@@ -130,29 +130,57 @@ publishes no host ports, because Dokploy's Traefik reaches the app over the proj
 1. In Dokploy, create (or open) the project for Mailyard, then add a **Compose** service.
 2. Point it at this repository: provider **GitHub**, repository **`Your-Web-Page/mailyard`**,
    branch **`main`**, compose path **`./docker-compose.dokploy.yml`**.
-3. Open the service's **Environment** tab and paste the keys from `.env.dokploy.example`, filling in
-   `APP_URL`, `PAYLOAD_SECRET`, `MONGO_PASSWORD`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` and the
-   `SMTP_*` relay values. Compose refuses to start while `APP_URL`, `PAYLOAD_SECRET` or
-   `MONGO_PASSWORD` are empty.
-4. Add a **domain** to the `app` service with container port **`3000`** (for example
-   `https://mail.example.com`). Dokploy issues the TLS certificate; Traefik forwards the original
-   host, so the domain must match `APP_URL` exactly.
-5. Deploy. The stack waits for MongoDB to pass its healthcheck, then starts the app, which exposes
-   the same `HEALTHCHECK` as the image. Dokploy reports the service unhealthy until
-   `/api/health` returns 200.
-6. Back up the `mongo-data` volume (Dokploy → Volumes) with `mongodump`, as shown under
-   [Data, backups and restore](#data-backups-and-restore).
+3. Open the service's **Environment** tab and paste the keys from `.env.dokploy.example`, then fill
+   the five values it marks as required: `APP_URL`, `PAYLOAD_SECRET`, `MONGO_PASSWORD`,
+   `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. Compose refuses to start while any of them is
+   empty, naming the missing one. `MONGO_PASSWORD` must be letters, digits, `-` or `_`, because it
+   is embedded in the MongoDB connection URI; `openssl rand -hex 24` is a safe way to generate it.
+   Add the `SMTP_*` relay values when you have them; without a relay the app reports `degraded` and
+   sending fails with a clear error until one is configured in the admin panel.
+4. Add a **domain** to the `app` service: service name **`app`**, container port **`3000`** (for
+   example `https://mail.example.com`). Dokploy issues the TLS certificate and forwards the original
+   host, so the domain must match `APP_URL` exactly. Do not publish a host port for this stack.
+5. Deploy. The stack waits for MongoDB to pass its healthcheck, then starts the app. A **healthy**
+   container means MongoDB is reachable **and** the admin account exists: without
+   `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` (or an already seeded admin) `/api/health` answers 503
+   and Dokploy will not route the domain to it.
+6. Sign in at `https://<your-domain>/admin/login` and change the seeded admin password.
+7. Back up the `mongo-data` volume (Dokploy → Volumes) with `mongodump`; on this stack the command
+   needs no `--env-file` because Dokploy already applies its environment:
 
-`MAILYARD_IMAGE` selects the image: pin a release tag in production. The workflow publishes
-`ghcr.io/your-web-page/mailyard` only when the organization allows workflow write permissions; if
-the app service cannot pull, log in to GHCR on the server (`docker login ghcr.io`) with a token
-that has `read:packages`, or build the image from the repository instead (`docker-compose.yml`).
+   ```bash
+   docker compose -p <dokploy-compose-project> -f docker-compose.dokploy.yml \
+     exec -T mongo mongosh --username "$MONGO_USER" --password "$MONGO_PASSWORD" \
+     --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok'
+   ```
+
+   For a full dump/restore, adapt the `mongodump`/`mongorestore` commands under
+   [Data, backups and restore](#data-backups-and-restore) to that project name and drop the
+   `--env-file` flag.
+
+`MAILYARD_IMAGE` selects the image; pin a release tag in production. The workflow publishes
+`ghcr.io/your-web-page/mailyard` only when the organization allows workflow write permissions. If
+no image exists yet or the pull is denied, log in to GHCR on the server (`docker login ghcr.io`) with
+an account that has `read:packages`, or set `MAILYARD_IMAGE` to an image you built and pushed
+elsewhere.
+
+### Moving an existing Mailyard onto Dokploy
+
+Run the Dokploy stack as its own project next to the old one, not on the same host port. Point
+`APP_URL` and the Dokploy domain at the final hostname, keep the old stack running while you verify,
+and copy the database over with `mongodump` on the old stack and `mongorestore` into the Dokploy
+`mongo` service. Copy `PAYLOAD_SECRET` too: rotating it signs everyone out and invalidates existing
+attachment download links. When the new deployment answers `/api/health` with 200 and admin sign-in
+works, stop the old stack. Set `MAILYARD_IMAGE` to an image this repository can actually pull: the
+Dokploy file defaults to `ghcr.io/your-web-page/mailyard:latest` only while the package exists. An
+image name left over from a repository you no longer control fails to pull.
 
 To run the same stack locally for a check:
 
 ```bash
 APP_URL=http://localhost:3000 MAILYARD_IMAGE=mailyard:local \
   PAYLOAD_SECRET=$(openssl rand -hex 32) MONGO_PASSWORD=localonly123 \
+  SEED_ADMIN_EMAIL=admin@example.com SEED_ADMIN_PASSWORD=local-check-password \
   docker compose -p mailyard-dokploy -f docker-compose.dokploy.yml up -d
 docker compose -p mailyard-dokploy -f docker-compose.dokploy.yml ps   # both services healthy
 ```

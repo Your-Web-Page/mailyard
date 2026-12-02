@@ -2,7 +2,9 @@ import nodemailer from 'nodemailer'
 
 import type { SmtpConfig } from './smtp'
 
-export function createTransport(config: SmtpConfig) {
+export type MailTransport = ReturnType<typeof nodemailer.createTransport>
+
+export function createTransport(config: SmtpConfig): MailTransport {
   return nodemailer.createTransport({
     host: config.host,
     port: config.port,
