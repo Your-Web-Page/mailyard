@@ -141,16 +141,17 @@ The workflow runs on pushes to `main`, pull requests, `v*` tags and manual dispa
 
 Image names and tags:
 
-- `ghcr.io/<owner>/<repo>:main` on a main push;
-- `ghcr.io/<owner>/<repo>:sha-<commit>` on main and PR builds;
-- `ghcr.io/<owner>/<repo>:latest` on the default branch;
-- `ghcr.io/<owner>/<repo>:1.2.3`, `:1.2` and `:sha-…` for a `v1.2.3` tag.
+- `ghcr.io/your-web-page/mailyard:main` on a main push;
+- `ghcr.io/your-web-page/mailyard:sha-<commit>` on main and PR builds;
+- `ghcr.io/your-web-page/mailyard:latest` on the default branch;
+- `ghcr.io/your-web-page/mailyard:1.2.3`, `:1.2` and `:sha-…` for a `v1.2.3` tag.
 
-The workflow declares `packages: write` and logs in with `GITHUB_TOKEN`. If the repository's default
-workflow permissions are read-only, enable **Read and write permissions** for Actions (or add the
-package permission in repository settings). A package created by a private repository is private by
-default; grant pull access or make the package public under **Package settings → Danger zone**.
-Pull requests from forks build without logging in and do not push.
+The workflow declares `packages: write` and logs in with `GITHUB_TOKEN`. GitHub still caps that token
+at the repository or organization default workflow permission. The `Your-Web-Page` organization sets
+it to read, and only an organization owner can change it (**Organization settings → Actions →
+General → Workflow permissions → Read and write**), so until then the image job builds the image,
+skips the push with a visible warning and stays green. Pull requests from forks build without logging
+in and do not push.
 
 To release:
 

@@ -191,14 +191,15 @@ request and `v*` tag it:
 3. starts MongoDB 8 and a local SMTP sink, waits for `/api/health`, and runs the 75-check
    `npm run smoke` suite;
 4. builds the multi-stage image and publishes it to
-   `ghcr.io/<owner>/<repository>` on non-pull-request events. The `main` branch gets `latest`;
+   `ghcr.io/your-web-page/mailyard` on non-pull-request events. The `main` branch gets `latest`;
    `v1.2.3` tags get `1.2.3`, `1.2` and a commit tag. Pull requests build `linux/amd64` without
    pushing; releases build `linux/amd64` and `linux/arm64`.
 
-The workflow uses `GITHUB_TOKEN` with `packages: write`; it needs no repository secrets. If Actions
-is configured read-only, enable write permissions for the workflow, and grant the package pull
-access (or make it public) under the package settings. Deploy a version tag rather than `latest` in
-production. Full commands and troubleshooting are in [Deployment](docs/deployment.md#using-the-published-container).
+The workflow uses `GITHUB_TOKEN` with `packages: write`; it needs no repository secrets. The
+`Your-Web-Page` organization currently caps workflow tokens at read, which only an organization owner
+can change (**Organization settings → Actions → General**); until then the image job builds, skips
+the push with a warning and does not fail. Deploy a version tag rather than `latest` in production.
+Full commands and troubleshooting are in [Deployment](docs/deployment.md#using-the-published-container).
 
 ### Hardening checklist
 

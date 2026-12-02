@@ -89,13 +89,15 @@ The app is published only on `127.0.0.1:${APP_PORT:-3000}`.
 
 ### Using the published container
 
-The CI workflow builds and publishes `ghcr.io/<owner>/<repository>` when the repository owner
-enables GitHub Actions and the package has permission to be pulled. Tags produced from a `v*` git
-tag are `X.Y.Z`, `X.Y` and `sha-…`; a push to `main` also produces `latest`. Pull the image, then
-start Compose without rebuilding:
+The CI workflow builds and publishes `ghcr.io/your-web-page/mailyard`. GitHub only lets that token
+push when the organization's default workflow permission is read and write; `Your-Web-Page` sets it
+to read, so until an organization owner changes **Organization settings → Actions → General** the
+image job builds the image, warns that the push was skipped and does not fail. Tags produced from a
+`v*` git tag are `X.Y.Z`, `X.Y` and `sha-…`; a push to `main` also produces `latest`. Pull the image,
+then start Compose without rebuilding:
 
 ```bash
-export MAILYARD_IMAGE=ghcr.io/OWNER/mailyard:1.0.0
+export MAILYARD_IMAGE=ghcr.io/your-web-page/mailyard:1.0.0
 docker compose --env-file .env.production pull app
 docker compose --env-file .env.production up -d --no-build
 ```
@@ -246,7 +248,7 @@ docker compose --env-file .env.production build --pull
 docker compose --env-file .env.production up -d
 
 # Or, for a published image:
-export MAILYARD_IMAGE=ghcr.io/OWNER/mailyard:1.2.3
+export MAILYARD_IMAGE=ghcr.io/your-web-page/mailyard:1.2.3
 docker compose --env-file .env.production pull app
 docker compose --env-file .env.production up -d --no-build
 ```
